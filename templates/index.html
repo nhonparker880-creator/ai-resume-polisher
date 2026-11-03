@@ -1,11 +1,46 @@
+<!--<!DOCTYPE html>-->
+<!--<html lang="zh-CN">-->
+<!--<head>-->
+<!--    <meta charset="UTF-8">-->
+<!--    <title>AI简历工坊</title>-->
+<!--</head>-->
+<!--<body>-->
+<!--    <h1>我的AI简历工坊</h1>-->
+<!--    <p>首页加载成功啦！</p >-->
+<!--</body>-->
+<!--</html>-->
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>AI简历工坊</title>
+    <title>图片简历润色</title>
 </head>
 <body>
-    <h1>我的AI简历工坊</h1>
-    <p>首页加载成功啦！</p >
+    <h3>上传简历图片</h3>
+    <!-- 文件选择框 -->
+    <input type="file" id="imgInput" accept="image/*">
+    <br><br>
+    <button onclick="upload()">上传并AI润色</button>
+    <div id="output" style="margin-top:20px;white-space:pre-line;"></div>
+
+    <script>
+        async function upload(){
+            let file = document.getElementById("imgInput").files[0]
+            if(!file){
+                alert("请先选一张图片！")
+                return
+            }
+            // 表单格式，上传文件必须用 FormData
+            let formData = new FormData()
+            formData.append("img_file", file)
+            //访问这个网址，发送这个post请求
+            let res = await fetch("/upload_image",{<!-- upload_image函数的实现 -->
+                method:"POST",
+                body: formData
+            })
+            let data = await res.json()
+            document.getElementById("output").innerText = data.result
+        }
+    </script>
 </body>
 </html>
