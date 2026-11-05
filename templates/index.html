@@ -78,20 +78,26 @@
             border-radius:6px;
             cursor:pointer;
         }
-        /*左右分栏对比区域*/
-        .result-row{
-            display:grid;
-            grid-template-columns: 1fr 1fr;
-            gap:20px;
+        #uploadBtn:disabled{
+            background:#88a8e8;
+            cursor:not-allowed;
+        }
+        /*结果分为两个独立区块*/
+        .result-container{
             margin-top:20px;
         }
-        .col{
+        .block{
             border:1px solid #ddd;
             padding:20px;
             border-radius:10px;
+            margin-bottom:16px;
         }
-        .col h3{
+        .block h3{
             margin-bottom:10px;
+        }
+        img#outImage{
+            max-width:100%;
+            border-radius:6px;
         }
         #downloadBtn{
             margin-top:15px;
@@ -101,6 +107,10 @@
             border:none;
             border-radius:6px;
             cursor:pointer;
+        }
+        .tip-info{
+            color:#2266dd;
+            margin:10px 0;
         }
         .tip-error{
             color:red;
@@ -112,7 +122,7 @@
     <!--首页封面-->
     <div class="cover-box" id="cover">
         <h1>AI简历润色软件</h1>
-        <p>📄功能介绍：上传简历图片或者粘贴简历文字，使用校内大模型自动润色简历内容<br>简约AI简历优化工具，对比查看原始简历与润色之后的版本，支持结果导出下载</p>
+        <p>📄功能介绍：上传简历图片或者粘贴简历文字，使用校内大模型自动润色简历内容<br>简约AI简历优化工具，查看文字润色结果以及图片成果，支持结果导出下载</p>
         <button id="enterBtn">进入润色页面</button>
     </div>
 
@@ -135,19 +145,20 @@
             <div style="text-align:center;margin-top:20px;">
                 <button id="uploadBtn">确认导入并开始润色</button>
             </div>
+            <div class="tip-info" id="infoTip"></div>
             <div class="tip-error" id="errTip"></div>
         </div>
 
-        <!--左右分栏对比展示区-->
-        <div class="result-row">
-            <div class="col">
-                <h3>📃原始简历</h3>
-                <div id="originalBox"></div>
+        <!--两个独立结果区块【文字返还区块】【图片成果区块】-->
+        <div class="result-container">
+            <div class="block">
+                <h3>📃文字返还结果区块</h3>
+                <div id="textResultBox"></div>
+                <button id="downloadBtn">下载文字版简历</button>
             </div>
-            <div class="col">
-                <h3>✨AI润色结果</h3>
-                <div id="resultBox"></div>
-                <button id="downloadBtn">下载润色后的简历</button>
+            <div class="block">
+                <h3>🖼图片润色成果区块</h3>
+                <div id="imageResultBox">暂未生成图片成果</div>
             </div>
         </div>
     </div>
@@ -168,7 +179,12 @@
             const text = document.getElementById("resumeText").value;
             const imgInput = document.getElementById("resumeImg");
             const errTip = document.getElementById("errTip");
+            const infoTip = document.getElementById("infoTip");
             errTip.innerText = "";
+
+            //✅按钮禁用 + 用户提示，防止重复点击
+            uploadBtn.disabled = true;
+            infoTip.innerText = "✅文件已上传，AI正在润色，请耐心等待，请勿重复点击！";
 
             let formData = new FormData();
             formData.append("resume_text", text);
@@ -176,23 +192,38 @@
                 formData.append("resume_image", imgInput.files[0])
             }
 
-            const res = await fetch("/polish_resume",{
-                method:"POST",
-                body:formData
-            })
-            const json = await res.json();
-            if(json.code === 400){
-                errTip.innerText = json.msg;
-                return;
+            try{
+                const res = await fetch("/polish_resume",{
+                    method:"POST",
+                    body:formData
+                })
+                const json = await res.json();
+                if(json.code === 400){
+                    errTip.innerText = json.msg;
+                    infoTip.innerText = "";
+                    uploadBtn.disabled = false;
+                    return;
+                }
+                //文字区块回填
+                document.getElementById("textResultBox").innerText = json.text_result;
+                //图片成果区块渲染
+                if(json.image_result && json.image_result !==""){
+                    document.getElementById("imageResultBox").innerHTML = `<img id="outImage" src="${json.image_result}" />`
+                }else{
+                    document.getElementById("imageResultBox").innerText = "✅本次输入为纯文字，无图片成果输出";
+                }
+                infoTip.innerText = "🎉AI简历润色完成！";
+            }catch(e){
+                errTip.innerText = "❌请求失败，请检查后端服务是否正常运行";
+                infoTip.innerText = "";
             }
-            //分栏回填内容
-            document.getElementById("originalBox").innerText = json.original;
-            document.getElementById("resultBox").innerText = json.result;
+            //恢复按钮
+            uploadBtn.disabled = false;
         }
 
-        //下载功能
+        //下载文字结果
         document.getElementById("downloadBtn").onclick = ()=>{
-            const content = document.getElementById("resultBox").innerText;
+            const content = document.getElementById("textResultBox").innerText;
             const blob = new Blob([content], {type:"text/plain"});
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
@@ -204,4 +235,3 @@
     </script>
 </body>
 </html>
-

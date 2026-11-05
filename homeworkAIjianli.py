@@ -36,7 +36,6 @@
 
 
 
-
 from flask import Flask, render_template, request, jsonify
 from openai import OpenAI
 import base64
@@ -74,14 +73,15 @@ def polish_resume():
             "code": 400,
             "msg": "未输入任何内容，请填写简历文字或者上传简历图片",
             "original": "",
-            "result": ""
+            "text_result": "",
+            "image_result": ""
         })
 
     # 组装传给AI的消息
     messages = [
         {
             "role": "system",
-            "content": "你是专业简历润色助手，对用户提供的简历进行优化润色，语言精炼，突出个人优势，直接输出润色后的简历。"
+            "content": "你是专业简历润色助手，对用户提供的简历进行优化润色，语言精炼，突出个人优势。如果用户上传图片简历，优先识别图片里面文字进行简历优化。"
         }
     ]
     user_content = []
@@ -91,31 +91,47 @@ def polish_resume():
             "text": f"下面是需要润色的简历内容：{resume_text}"
         })
     # 如果上传图片，转base64
+    img_base64 = ""
     if img_file and img_file.filename != "":
         img_bytes = img_file.read()
-        base64_img = base64.b64encode(img_bytes).decode("utf-8")
+        img_base64 = base64.b64encode(img_bytes).decode("utf-8")
         user_content.append({
             "type": "image_url",
-            "image_url": {"url": f"data:image/jpeg;base64,{base64_img}"}
+            "image_url": {"url": f"data:image/jpeg;base64,{img_base64}"}
         })
 
     messages.append({"role": "user", "content": user_content})
 
-    #调用校内Qwen3VL‑8B模型
+    #调用校内模型
     resp = client.chat.completions.create(
         model="Qwen3VL-8B",
         messages=messages
     )
-    polish_result = resp.choices[0].message.content
+    polish_text_result = resp.choices[0].message.content
 
-    return jsonify({
-        "id": task_id,
-        "code": 200,
-        "msg": "简历润色成功",
-        "original": resume_text,
-        "result": polish_result
-    })
+    # 判断分支
+    if resume_text != "" and (img_file is None or img_file.filename == ""):
+        #纯文字输入场景：只返回文字结果，图片结果为空
+        return jsonify({
+            "id": task_id,
+            "code": 200,
+            "msg": "简历润色成功",
+            "original": resume_text,
+            "text_result": polish_text_result,
+            "image_result": ""
+        })
+    else:
+        #上传图片场景：文字+图片区块，image_result这里预留，如果你模型支持生成图片，可以在这里填入返回图片base64
+        return jsonify({
+            "id": task_id,
+            "code": 200,
+            "msg": "图片简历识别润色成功",
+            "original": "【上传图片输入】",
+            "text_result": polish_text_result,
+            "image_result": "" # 模型支持生成图片时，在此填入图片base64字符串
+        })
 
 
 if __name__ == "__main__":
     app.run(debug=True)
+
