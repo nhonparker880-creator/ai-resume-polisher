@@ -29,6 +29,8 @@ from openai import OpenAI
 from PIL import Image, ImageDraw, ImageFont
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from tools import call_tool
+
 # ======================= 一、基础配置 =======================
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -61,7 +63,7 @@ app.config.update(
 )
 Session(app)
 
-# 校内大模型客户端（仅内网地址，不涉及公网）
+# 校内大模型客户端：渠道调用统一收口在 tools/channels.py，这里不再直接发起模型请求
 client = OpenAI(
     api_key=os.getenv("API_KEY"),
     base_url=os.getenv("BASE_URL"),
@@ -405,8 +407,17 @@ def api_resume_upload():
 
     # 调用校内模型，异常统一转成友好提示，不把原生报错抛给前端
     try:
-        resp = client.chat.completions.create(model=model, messages=messages)
-        raw = (resp.choices[0].message.content or "").strip() if resp.choices else ""
+        # 两个渠道都走 tools/channels.py 收口，接口层不直接持有模型客户端
+        from tools import channels
+        if img_bytes:
+            raw = channels.polish_image(parts)
+        else:
+            # 文字润色走登记工具 resume.polish_text，由工具层统一收口日志与错误类型
+            env = call_tool("resume.polish_text", {"resume_text": resume_text}, caller="web")
+            if env["status"] != "ok":
+                app.logger.warning("文字润色工具返回 %s %s", env["error_type"], env["msg"])
+                return json_error(task_id, 502, "AI服务暂时不可用，请稍后再试")
+            raw = env["data"].get("text_result", "")
     except Exception as e:
         app.logger.exception("调用模型失败: %s", e)
         return json_error(task_id, 502, "AI服务暂时不可用，请稍后再试")
@@ -452,6 +463,30 @@ def api_resume_upload():
 def too_large(_e):
     """请求体超限时的友好提示。"""
     return json_error("", 413, "上传内容超过 16MB，请换一张小一点的图片")
+
+
+@app.route("/api/material", methods=["GET"])
+@login_required_api
+def api_read_material():
+    """只读本组材料：通过登记工具 files.read_material 读取 docs/ 下的 md/txt。
+
+    入参 query：rel_path（相对仓库根）。越权路径、密钥文件、非白名单后缀由工具层拒绝。
+    """
+    rel_path = (request.args.get("rel_path") or "").strip()
+    if not rel_path:
+        return json_error(str(uuid.uuid4()), 400, "缺少材料路径 rel_path")
+    env = call_tool("files.read_material", {"rel_path": rel_path}, caller="web")
+    if env["status"] == "ok":
+        return jsonify({
+            "id": env["task_id"],
+            "code": 200,
+            "msg": env["msg"],
+            "rel_path": env["data"]["rel_path"],
+            "chars": env["data"]["chars"],
+            "content": env["data"]["content"],
+        })
+    # json_error 内部已带上 HTTP 状态码，这里不能再包一层元组，否则 Flask 会报 TypeError
+    return json_error(env["task_id"], env["code"], env["msg"])
 
 
 if __name__ == "__main__":
