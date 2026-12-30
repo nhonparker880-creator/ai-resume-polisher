@@ -33,3 +33,10 @@ logs/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# 报告与过程材料不进仓库（另行提交）
+实验*.md
+实验*.docx
+docs/图*.png
+docs/实验3-报告素材.md
+docs/报告-*.md
