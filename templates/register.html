@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}注册 · AI 简历润色工具{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:460px;margin:0 auto;">
+    <h2>注册</h2>
+    <p class="muted" style="margin-bottom:18px;">账号唯一，密码会加密后存入数据库</p>
+
+    {% if error %}
+        <div class="tip-error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="/register" style="margin-top:16px;">
+        <div style="margin-bottom:14px;">
+            <label for="username">账号</label>
+            <input type="text" id="username" name="username" value="{{ username or '' }}"
+                   placeholder="2-20 个字符" autocomplete="username">
+        </div>
+        <div style="margin-bottom:20px;">
+            <label for="password">密码</label>
+            <input type="password" id="password" name="password"
+                   placeholder="至少 6 位" autocomplete="new-password">
+        </div>
+        <button class="btn" type="submit" style="width:100%;">注册</button>
+    </form>
+
+    <p class="muted" style="margin-top:16px;text-align:center;">
+        已有账号？<a href="/login" style="color:#2266dd;text-decoration:none;">去登录</a>
+    </p>
+</div>
+{% endblock %}

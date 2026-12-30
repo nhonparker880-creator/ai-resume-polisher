@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}登录 · AI 简历润色工具{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:460px;margin:0 auto;">
+    <h2>登录</h2>
+    <p class="muted" style="margin-bottom:18px;">登录后才能使用简历润色功能</p>
+
+    {% if registered %}
+        <div class="tip-ok">注册成功，请使用刚才的账号登录</div>
+    {% endif %}
+    {% if error %}
+        <div class="tip-error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="/login" style="margin-top:16px;">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <div style="margin-bottom:14px;">
+            <label for="username">账号</label>
+            <input type="text" id="username" name="username" value="{{ username or '' }}"
+                   placeholder="请输入账号" autocomplete="username">
+        </div>
+        <div style="margin-bottom:20px;">
+            <label for="password">密码</label>
+            <input type="password" id="password" name="password"
+                   placeholder="请输入密码" autocomplete="current-password">
+        </div>
+        <button class="btn" type="submit" style="width:100%;">登录</button>
+    </form>
+
+    <p class="muted" style="margin-top:16px;text-align:center;">
+        还没有账号？<a href="/register" style="color:#2266dd;text-decoration:none;">去注册</a>
+    </p>
+</div>
+{% endblock %}

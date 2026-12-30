@@ -1,0 +1,11 @@
+﻿=== 提交前质量门禁 ===
+[PASS] secrets 密钥扫描
+[FAIL] model-call 模型调用位置
+      原因：homeworkAIjianli.py:494 接口/分发层不应直接调用模型：client.chat.completions.create(model='x', messages=[])
+[PASS] contract-tests 契约测试
+      .......................
+      ----------------------------------------------------------------------
+      Ran 23 tests in 0.511s
+      
+      OK
+=== 门禁结果：存在失败项 ===

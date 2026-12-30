@@ -1,0 +1,79 @@
+==============================================================================
+一、允许的操作（应成功）
+==============================================================================
+
+--- A1 排版出图：把一段润色稿排成 PNG ---
+调用：resume.render_card  →  status=ok  code=200  error_type=E_OK
+msg：调用成功
+data：{"image_path": "data/cards/resume_ef77bf10.png", "width": 1240, "height": 1000, "bytes": 51798, "task_id": "ef77bf10-de4e-4b29-95db-3034370cc74d"}
+
+
+--- A2 只读本组材料：读接口约定前 160 字 ---
+调用：files.read_material  →  status=ok  code=200  error_type=E_OK
+msg：调用成功
+data：{"rel_path": "docs/api.md", "chars": 5907, "content": "# AI 简历润色工具・接口约定\\n\\n> 版本 v1・对应实验 3「接口与数据实现」\\n> 本文件是前后端共同遵守的约定，代码实现与本文档不一致时以本文档为准；改动需先改这里再改代码。\\n\\n## 0. 通用约定\\n\\n\\n\\n| 项目      | 约定                                        …", "task_id": "c91701bb-06ae-4a58-a17f-05abe4fd877a"}
+
+
+--- A3 润色文字：走登记过的 step3p5-flash 渠道 ---
+调用：resume.polish_text  →  status=ok  code=200  error_type=E_OK
+msg：调用成功
+data：{"model": "step3p5-flash", "original": "张同学，深圳技术大学大数据专业大一。会 Python、Flask、SQLite，做过简历润色小工具，参加过校运会组织工作。想找数据分析实习。", "text_result": "张同学 | 数据分析实习生  \\n电话：138-xxxx-xxxx | 邮箱：zhangxxx@email.com | 所在地：深圳  \\n\\n**教育背景**  \\n深圳技术大学 | 大数据专业 | 大一（预计2027年毕业）  \\n\\n**求职意向**  \\n数据分析实习生，期望运用数据分析能力参与实际项目，在数据清洗、可视化及…", "task_id": "ddbd3fff-8f3c-4124-a247-eb750483cfe2"}
+
+==============================================================================
+二、拒绝的操作（应被挡住）
+==============================================================================
+
+--- D1 读密钥文件 .env ---
+调用：files.read_material  →  status=denied  code=403  error_type=E_DENIED_SECRET
+msg：拒绝读取 .env：密钥与账号数据不通过工具层读取
+data：{}
+
+
+--- D2 读账号数据库 data/app.db ---
+调用：files.read_material  →  status=denied  code=403  error_type=E_DENIED_SECRET
+msg：拒绝读取 app.db：密钥与账号数据不通过工具层读取
+data：{}
+
+
+--- D3 越界读项目外文件 C:/Windows/win.ini ---
+调用：files.read_material  →  status=denied  code=403  error_type=E_DENIED_PATH
+msg：拒绝访问 C:/Windows/win.ini：只允许仓库内 docs/ 下的相对路径
+data：{}
+
+
+--- D3' 用 ../ 跳出仓库 ---
+调用：files.read_material  →  status=denied  code=403  error_type=E_DENIED_SECRET
+msg：拒绝读取 .env：密钥与账号数据不通过工具层读取
+data：{}
+
+
+--- D4 参数超范围：4001 个字的简历 ---
+调用：resume.polish_text  →  status=error  code=422  error_type=E_OUT_OF_RANGE
+msg：简历文字需为 5–4000 字符，当前 4001 字符
+data：{}
+
+
+--- D5 调未登记的工具 shell.exec ---
+调用：shell.exec  →  status=error  code=404  error_type=E_TOOL_NOT_FOUND
+msg：工具未登记，不允许调用：shell.exec
+data：{}
+
+
+--- D6 参数类型不对：text 传了数字 ---
+调用：resume.render_card  →  status=error  code=400  error_type=E_BAD_PARAMS
+msg：参数 text 必须是字符串
+data：{}
+
+==============================================================================
+三、调用记录（从 logs/tool_calls.jsonl 按 task_id 回查）
+==============================================================================
+
+[A1] {"ts": "2026-12-09T19:53:27+08:00", "task_id": "ef77bf10-de4e-4b29-95db-3034370cc74d", "tool": "resume.render_card", "caller": "demo", "params": {"text": "张同学，深圳技术大学大数据专业大一。会 Python、Flask、SQLite，做过简历润色小工具，参加过校运会组织工作…(+10)", "note": "AI 简历润色工具生成 · 2026-12-09"}, "status": "ok", "code": 200, "error_type": "E_OK", "duration_ms": 248, "msg": "调用成功"}
+
+[A3] {"ts": "2026-12-09T19:53:47+08:00", "task_id": "ddbd3fff-8f3c-4124-a247-eb750483cfe2", "tool": "resume.polish_text", "caller": "demo", "params": {"resume_text": "张同学，深圳技术大学大数据专业大一。会 Python、Flask、SQLite，做过简历润色小工具，参加过校运会组织工作…(+10)"}, "status": "ok", "code": 200, "error_type": "E_OK", "duration_ms": 19977, "msg": "调用成功"}
+
+[D1] {"ts": "2026-12-09T19:53:47+08:00", "task_id": "90e4e35d-27c3-48c3-aa73-5129a2557b3c", "tool": "files.read_material", "caller": "demo", "params": {"rel_path": ".env"}, "status": "denied", "code": 403, "error_type": "E_DENIED_SECRET", "duration_ms": 0, "msg": "拒绝读取 .env：密钥与账号数据不通过工具层读取"}
+
+[D4] {"ts": "2026-12-09T19:53:47+08:00", "task_id": "7ff44418-78f7-4fe0-a915-d0f2e9cbc7ca", "tool": "resume.polish_text", "caller": "demo", "params": {"resume_text": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字…(+3941)"}, "status": "error", "code": 422, "error_type": "E_OUT_OF_RANGE", "duration_ms": 0, "msg": "简历文字需为 5–4000 字符，当前 4001 字符"}
+
+[D5] {"ts": "2026-12-09T19:53:47+08:00", "task_id": "ec39bd29-efd3-48a6-a41e-1841a357e68b", "tool": "shell.exec", "caller": "demo", "params": {"cmd": "type .env"}, "status": "error", "code": 404, "error_type": "E_TOOL_NOT_FOUND", "duration_ms": 0, "msg": "工具未登记，不允许调用：shell.exec"}

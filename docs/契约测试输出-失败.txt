@@ -1,0 +1,22 @@
+﻿python.exe : ............F.........
+所在位置 行:1 字符: 77
++ ... mework_AI"; & "C:\Users\guanm\AppData\Local\Programs\Python\Python311 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (............F.........:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+======================================================================
+FAIL: test_ok_fields (tests.test_tool_contract.PolishTextContractTest.test_ok_fields)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\Pythonproject_homework_AI\tests\test_tool_contract.py", line 79, in test_ok_fields
+    self.assertEqual(set(data), {"task_id", "model", "original", "text_result"})
+AssertionError: Items in the first set but not the second:
+'polished_text'
+Items in the second set but not the first:
+'text_result'
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.424s
+
+FAILED (failures=1)

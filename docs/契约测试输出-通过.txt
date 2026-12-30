@@ -1,0 +1,27 @@
+test_log_file_exists (tests.test_tool_contract.CallLogContractTest.test_log_file_exists) ... ok
+test_params_are_summarized (tests.test_tool_contract.CallLogContractTest.test_params_are_summarized) ... ok
+test_record_fields (tests.test_tool_contract.CallLogContractTest.test_record_fields) ... ok
+test_secret_key_masked (tests.test_tool_contract.CallLogContractTest.test_secret_key_masked) ... ok
+test_d5_unregistered_tool (tests.test_tool_contract.DispatchContractTest.test_d5_unregistered_tool) ... ok
+test_extra_param_rejected (tests.test_tool_contract.DispatchContractTest.test_extra_param_rejected) ... ok
+test_denied_envelope (tests.test_tool_contract.EnvelopeContractTest.test_denied_envelope) ... ok
+test_ok_envelope (tests.test_tool_contract.EnvelopeContractTest.test_ok_envelope) ... ok
+test_registry_only_three_tools (tests.test_tool_contract.EnvelopeContractTest.test_registry_only_three_tools) ... ok
+test_boundary_five_chars_ok (tests.test_tool_contract.PolishTextContractTest.test_boundary_five_chars_ok) ... ok
+test_long_text_rejected (tests.test_tool_contract.PolishTextContractTest.test_long_text_rejected) ... ok
+test_non_string_rejected (tests.test_tool_contract.PolishTextContractTest.test_non_string_rejected) ... ok
+test_ok_fields (tests.test_tool_contract.PolishTextContractTest.test_ok_fields) ... ok
+test_short_text_rejected (tests.test_tool_contract.PolishTextContractTest.test_short_text_rejected) ... ok
+test_d1_env_denied_secret (tests.test_tool_contract.ReadMaterialContractTest.test_d1_env_denied_secret) ... ok
+test_d2_database_denied_secret (tests.test_tool_contract.ReadMaterialContractTest.test_d2_database_denied_secret) ... ok
+test_d3_outside_project_denied_path (tests.test_tool_contract.ReadMaterialContractTest.test_d3_outside_project_denied_path) ... ok
+test_ok_fields (tests.test_tool_contract.ReadMaterialContractTest.test_ok_fields) ... ok
+test_suffix_whitelist (tests.test_tool_contract.ReadMaterialContractTest.test_suffix_whitelist) ... ok
+test_note_too_long (tests.test_tool_contract.RenderCardContractTest.test_note_too_long) ... ok
+test_ok_fields_and_file (tests.test_tool_contract.RenderCardContractTest.test_ok_fields_and_file) ... ok
+test_text_not_string (tests.test_tool_contract.RenderCardContractTest.test_text_not_string) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.514s
+
+OK

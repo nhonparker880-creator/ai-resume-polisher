@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI 简历润色工具{% endblock %}</title>
+    <style>
+        /* 简约风格：只用边框和留白做层次，不放装饰图片 */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: #fbfcfe;
+            color: #1c2433;
+            line-height: 1.7;
+        }
+        .page { max-width: 1120px; margin: 0 auto; padding: 24px 20px 60px; }
+
+        /* 顶栏 */
+        .topbar {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 12px; flex-wrap: wrap;
+            border: 1px solid #e2e7f0; border-radius: 10px;
+            padding: 12px 18px; margin-bottom: 24px; background: #fff;
+        }
+        .brand { font-size: 17px; font-weight: 700; color: #1c2433; text-decoration: none; }
+        .topbar nav { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+        .who { color: #6b7688; }
+        .btn-line {
+            text-decoration: none; color: #2266dd; border: 1px solid #cddbf5;
+            border-radius: 6px; padding: 5px 12px; font-size: 14px;
+        }
+        .btn-line:hover { background: #f2f6ff; }
+
+        /* 通用卡片 */
+        .card {
+            border: 1px solid #e2e7f0; background: #fff;
+            border-radius: 12px; padding: 24px; margin-bottom: 20px;
+        }
+        .card h2 { font-size: 18px; margin-bottom: 6px; }
+        .card h3 { font-size: 15px; margin-bottom: 10px; }
+        .muted { color: #6b7688; font-size: 13px; }
+
+        /* 表单控件 */
+        label { display: block; font-size: 14px; margin-bottom: 6px; color: #3b4557; }
+        input[type="text"], input[type="password"], textarea {
+            width: 100%; border: 1px solid #cfd7e4; border-radius: 8px;
+            padding: 10px 12px; font-size: 14px; font-family: inherit;
+            background: #fff; color: #1c2433;
+        }
+        input:focus, textarea:focus { outline: none; border-color: #2266dd; }
+        textarea { height: 220px; resize: vertical; }
+
+        .btn {
+            display: inline-block; border: none; border-radius: 8px;
+            background: #2266dd; color: #fff; font-size: 15px;
+            padding: 10px 26px; cursor: pointer; font-family: inherit;
+        }
+        .btn:hover { background: #1c56b8; }
+        .btn:disabled { background: #93aee3; cursor: not-allowed; }
+        .btn-ghost {
+            background: #fff; color: #2266dd; border: 1px solid #cddbf5;
+        }
+        .btn-ghost:disabled { color: #93aee3; border-color: #dde5f3; background: #fff; }
+
+        /* 提示文字 */
+        .tip-info { color: #2266dd; font-size: 14px; margin-top: 12px; }
+        .tip-error { color: #c0392b; font-size: 14px; margin-top: 12px; }
+        .tip-ok { color: #1b7a3e; font-size: 14px; margin-top: 12px; }
+
+        /* 两栏对比：左原始、右润色 */
+        .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+        .pane {
+            border: 1px solid #e2e7f0; border-radius: 10px;
+            padding: 16px; background: #fff; min-width: 0;
+        }
+        .pane h3 {
+            font-size: 14px; color: #3b4557; margin-bottom: 10px;
+            padding-bottom: 8px; border-bottom: 1px dashed #e6ebf3;
+        }
+        .pane-body {
+            white-space: pre-wrap; word-break: break-word;
+            font-size: 14px; line-height: 1.9; min-height: 260px;
+        }
+        .pane-body.empty { color: #9aa3b2; }
+
+        /* 图片成果 */
+        .shot-box { margin-top: 8px; }
+        .shot-box img { max-width: 100%; border: 1px solid #e2e7f0; border-radius: 8px; display: block; }
+
+        @media (max-width: 760px) {
+            .compare { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+    <header class="topbar">
+        <a class="brand" href="/">AI 简历润色工具</a>
+        <nav>
+            {% if session.get('username') %}
+                <span class="who">已登录：{{ session.get('username') }}</span>
+                <a class="btn-line" href="/logout">退出登录</a>
+            {% else %}
+                <a class="btn-line" href="/login">登录</a>
+                <a class="btn-line" href="/register">注册</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    {% block content %}{% endblock %}
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

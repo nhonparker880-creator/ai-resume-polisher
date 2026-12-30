@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}简历润色 · AI 简历润色工具{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>简历润色</h2>
+    <p class="muted" style="margin-bottom:18px;">两个导入入口可单独用，也可以同时提交文字 + 图片</p>
+
+    <div class="compare">
+        <div>
+            <h3 style="font-size:14px;margin-bottom:8px;">文字输入入口</h3>
+            <textarea id="resumeText" placeholder="把简历文字粘贴到这里"></textarea>
+        </div>
+        <div>
+            <h3 style="font-size:14px;margin-bottom:8px;">图片导入入口</h3>
+            <div style="border:1px dashed #b9c4d6;border-radius:10px;padding:28px;text-align:center;">
+                <input type="file" id="resumeImg" accept="image/*">
+                <p class="muted" style="margin-top:8px;">支持 JPG / PNG / BMP / WEBP，单张不超过 10MB</p>
+            </div>
+        </div>
+    </div>
+
+    <div style="text-align:center;margin-top:22px;">
+        <button class="btn" id="uploadBtn">确认导入并开始润色</button>
+    </div>
+    <div class="tip-info" id="infoTip"></div>
+    <div class="tip-error" id="errTip"></div>
+</div>
+
+<div class="card">
+    <h2 style="margin-bottom:14px;">结果对比</h2>
+    <div class="compare">
+        <div class="pane">
+            <h3>原始简历</h3>
+            <div class="pane-body empty" id="originalText">提交后这里显示原始简历内容（上传图片时为模型识别出的原文）</div>
+        </div>
+        <div class="pane">
+            <h3>AI 润色结果</h3>
+            <div class="pane-body empty" id="textResultBox">提交后这里显示润色后的简历</div>
+        </div>
+    </div>
+    <div style="margin-top:16px;">
+        <button class="btn btn-ghost" id="downloadBtn">下载文字版简历</button>
+        <span class="muted" id="modelTip"></span>
+    </div>
+</div>
+
+<div class="card">
+    <h2 style="margin-bottom:10px;">图片成果区块</h2>
+    <div class="shot-box" id="imageResultBox">
+        <span class="muted">暂未生成图片成果</span>
+    </div>
+    <div style="margin-top:14px;">
+        <button class="btn btn-ghost" id="downloadImgBtn" disabled>下载图片版简历</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const uploadBtn = document.getElementById("uploadBtn");
+    const imgInput = document.getElementById("resumeImg");
+    const errTip = document.getElementById("errTip");
+    const infoTip = document.getElementById("infoTip");
+    const originalBox = document.getElementById("originalText");
+    const textBox = document.getElementById("textResultBox");
+    const imageBox = document.getElementById("imageResultBox");
+    const modelTip = document.getElementById("modelTip");
+    const downloadImgBtn = document.getElementById("downloadImgBtn");
+    const MAX_MB = 10; // 与后端 MAX_IMAGE_BYTES 保持一致
+
+    // 提交润色请求
+    uploadBtn.onclick = async () => {
+        const text = document.getElementById("resumeText").value;
+        const file = imgInput.files[0];
+
+        errTip.innerText = "";
+        infoTip.innerText = "";
+
+        // 前端第一层空输入校验
+        if (!text.trim() && !file) {
+            errTip.innerText = "❌未输入任何内容，请填写简历文字或者上传简历图片";
+            return;
+        }
+        if (file && file.size > MAX_MB * 1024 * 1024) {
+            errTip.innerText = `❌图片超过${MAX_MB}MB，请换一张小一点的图片`;
+            return;
+        }
+
+        // 提交后立即禁用按钮，并提示正在润色，防止重复提交
+        uploadBtn.disabled = true;
+        uploadBtn.innerText = "AI 正在润色…";
+        infoTip.innerText = "✅已上传，AI正在润色，请耐心等待，请勿重复点击";
+
+        const formData = new FormData();
+        formData.append("resume_text", text);
+        if (file) {
+            formData.append("resume_image", file);
+        }
+
+        try {
+            const res = await fetch("/api/resume/upload", { method: "POST", body: formData });
+
+            let json;
+            try {
+                json = await res.json();
+            } catch (e) {
+                errTip.innerText = "❌返回内容无法解析，请查看后端日志";
+                infoTip.innerText = "";
+                return;
+            }
+
+            // 未登录 / 会话失效：后端返回 401，前端跳登录页
+            if (json.code === 401) {
+                infoTip.innerText = "";
+                window.location.href = json.redirect || "/login";
+                return;
+            }
+
+            // 其余失败统一显示后端给的中文提示
+            if (json.code !== 200) {
+                errTip.innerText = "❌" + json.msg;
+                infoTip.innerText = "";
+                return;
+            }
+
+            originalBox.innerText = json.original || "（本次未返回原始内容）";
+            originalBox.classList.remove("empty");
+            textBox.innerText = json.text_result || "";
+            textBox.classList.remove("empty");
+            modelTip.innerText = json.model ? `本次由 ${json.model} 处理 · 任务ID ${json.id}` : "";
+
+            if (json.image_result) {
+                imageBox.innerHTML = '<img id="outImage" src="' + json.image_result + '" alt="润色后的简历图片">';
+                downloadImgBtn.disabled = false;
+            } else {
+                imageBox.innerHTML = '<span class="muted">⚠️本次图片成果生成失败，文字结果仍然可用，可稍后重试</span>';
+                downloadImgBtn.disabled = true;
+            }
+
+            infoTip.innerText = "🎉" + json.msg;
+        } catch (e) {
+            // 网络中断、后端没启动等情况
+            errTip.innerText = "❌请求失败，请检查后端服务是否正常运行";
+            infoTip.innerText = "";
+        } finally {
+            // 无论成功还是报错都恢复按钮，避免页面卡死
+            uploadBtn.disabled = false;
+            uploadBtn.innerText = "确认导入并开始润色";
+        }
+    };
+
+    // 下载文字版简历
+    document.getElementById("downloadBtn").onclick = () => {
+        const content = textBox.innerText;
+        if (!content || textBox.classList.contains("empty")) {
+            errTip.innerText = "❌还没有可下载的文字结果，请先润色";
+            return;
+        }
+        const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "润色后的简历.txt";
+        a.click();
+        URL.revokeObjectURL(url);
+    };
+
+    // 下载图片版简历
+    downloadImgBtn.onclick = () => {
+        const img = document.getElementById("outImage");
+        if (!img) {
+            errTip.innerText = "❌还没有可下载的图片成果";
+            return;
+        }
+        const a = document.createElement("a");
+        a.href = img.src;
+        a.download = "润色后的简历.png";
+        a.click();
+    };
+</script>
+{% endblock %}
